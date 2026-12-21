@@ -197,33 +197,6 @@ PY2
     return $?
 }
 
-_twk_resolve_spice_instance() {
-    # Print the instance id used for a uuid in the current enabled-applets list.
-    # Falls back to the provided default. Never prints an empty string.
-    local uuid="$1" default_id="$2" current id
-    current="$(gsettings get org.cinnamon enabled-applets 2>/dev/null)" || { printf '%s\n' "$default_id"; return 0; }
-    id="$(python3 - "$uuid" "$default_id" "$current" <<'PY2'
-import ast, sys
-uuid, default, raw = sys.argv[1], sys.argv[2], sys.argv[3]
-try:
-    entries = ast.literal_eval(raw)
-except Exception:
-    print(default)
-    raise SystemExit
-for e in entries:
-    parts = str(e).split(':')
-    if len(parts) >= 5 and ':'.join(parts[3:-1]) == uuid:
-        inst = parts[-1].strip()
-        if inst:
-            print(inst)
-            raise SystemExit
-print(default)
-PY2
-)" || id="$default_id"
-    [[ -n "$id" ]] || id="$default_id"
-    printf '%s\n' "$id"
-}
-
 _twk_cinnamon_layout() {
     # Desired layout captured from this machine. Instance IDs are kept stable so
     # copied spice config filenames match. On rerun we preserve existing instance
@@ -267,55 +240,7 @@ _twk_apply_cinnamon_layout() {
     }
 
     local new_list
-    new_list="$(python3 - "$desired" "$current" <<'PY'
-import ast, sys
-
-desired_raw = sys.argv[1].strip().splitlines()
-try:
-    current = ast.literal_eval(sys.argv[2])
-except Exception:
-    current = []
-
-# map uuid -> existing instance id (keep user's instance where possible)
-existing = {}
-for entry in current:
-    parts = entry.split(':')
-    if len(parts) >= 5:
-        uuid = ':'.join(parts[3:-1])
-        existing.setdefault(uuid, parts[-1])
-
-out = []
-used = set()
-for line in desired_raw:
-    line = line.strip()
-    if not line:
-        continue
-    parts = line.split(':')
-    panel, zone, pos = parts[0], parts[1], parts[2]
-    inst = parts[-1]
-    uuid = ':'.join(parts[3:-1])
-    # keep existing instance id for this uuid so its config file is preserved
-    if uuid in existing and existing[uuid] not in used:
-        inst = existing[uuid]
-    # avoid accidental duplicate ids
-    if inst in used:
-        # pick a free numeric id
-        n = 100
-        while str(n) in used:
-            n += 1
-        inst = str(n)
-    used.add(inst)
-    out.append(f"{panel}:{zone}:{pos}:{uuid}:{inst}")
-
-# gsettings expects single-quoted strings
-def gvariant_str_list(items):
-    def esc(s):
-        return "'" + s.replace("'", "\\'") + "'"
-    return '[' + ', '.join(esc(x) for x in items) + ']'
-
-print(gvariant_str_list(out))
-PY
-)" || { printfc "$NORD_RED" "Failed to build applet layout"; return 1; }
+    new_list="$(python3 "$TWEAKS_DIR/helpers/cinnamon-layout.py" "$desired" "$current" "$TWEAKS_DIR/data/cinnamon/spices" "$@")" || { printfc "$NORD_RED" "Failed to build applet layout"; return 1; }
 
     if [[ "$current" == "$new_list" ]]; then
         printfc "$NORD_SNOW_1" "Already set: panel applet layout"
@@ -328,97 +253,6 @@ PY
         return 1
     fi
 }
-_twk_copy_spice_config() {
-    # Copy a spice config only when the target instance file is missing. This
-    # preserves user customizations on rerun.
-    local rel="$1"   # e.g. Cinnamenu@json/16.json
-    local src="$TWEAKS_DIR/data/cinnamon/spices/$rel"
-    local dest="$HOME/.config/cinnamon/spices/$rel"
-    if [[ ! -f "$src" ]]; then
-        printfc "$NORD_RED" "Missing bundled spice config: %s" "$rel"
-        return 1
-    fi
-    if [[ -f "$dest" ]]; then
-        printfc "$NORD_SNOW_1" "Config exists, keeping user settings: %s" "$rel"
-        return 0
-    fi
-    mkdir -p "$(dirname "$dest")"
-    if cp "$src" "$dest"; then
-        printfc "$NORD_GREEN" "Installed spice config: %s" "$rel"
-    else
-        printfc "$NORD_RED" "Failed to install spice config: %s" "$rel"
-        return 1
-    fi
-}
-
-_twk_merge_grouped_window_pins() {
-    # Ensure required pins exist in grouped-window-list; keep any other pins and
-    # the user's order. Missing required pins are appended. Never removes pins.
-    local dest="$1" src="$2"
-    local required=(
-        "$(if command -v velocitty >/dev/null; then echo org.x.velocitty.desktop; else echo org.gnome.Terminal.desktop; fi)"
-        "nemo.desktop"
-        "org.x.editor.desktop"
-        "org.gnome.Calculator.desktop"
-    )
-
-    mkdir -p "$(dirname "$dest")"
-    if [[ ! -f "$dest" ]]; then
-        if [[ -f "$src" ]] && cp "$src" "$dest"; then
-            if ! command -v velocitty >/dev/null; then
-                sed -i "s/org.x.velocitty.desktop/org.gnome.Terminal.desktop/g" "$dest"
-            fi
-            printfc "$NORD_GREEN" "Installed grouped-window-list config: %s" "$(basename "$dest")"
-        else
-            printfc "$NORD_RED" "Missing grouped-window-list config: %s" "$dest"
-            return 1
-        fi
-    fi
-
-    python3 - "$dest" "${required[@]}" <<'PY2'
-import json, sys
-path = sys.argv[1]
-required = sys.argv[2:]
-data = json.load(open(path))
-pins = data.get('pinned-apps', {}).get('value')
-if not isinstance(pins, list):
-    raise SystemExit(2)
-changed = False
-for app in required:
-    if app not in pins:
-        pins.append(app)
-        changed = True
-if changed:
-    data['pinned-apps']['value'] = pins
-    json.dump(data, open(path, 'w'), indent=4, ensure_ascii=False)
-    open(path, 'a').write('\n')
-PY2
-    local rc=$?
-    if [[ $rc -eq 2 ]]; then
-        printfc "$NORD_YELLOW" "Skipped grouped-window-list pins: unexpected config shape (kept user config)"
-        return 0
-    elif [[ $rc -ne 0 ]]; then
-        printfc "$NORD_RED" "Failed to update grouped-window-list pins"
-        return 1
-    fi
-
-    local missing=0 app
-    for app in "${required[@]}"; do
-        python3 - "$dest" "$app" <<'PY2'
-import json, sys
-pins = json.load(open(sys.argv[1])).get('pinned-apps', {}).get('value', [])
-raise SystemExit(0 if sys.argv[2] in pins else 1)
-PY2
-        rc=$?; [[ $rc -ne 0 ]] && missing=1
-    done
-    if [[ $missing -eq 0 ]]; then
-        printfc "$NORD_GREEN" "Pinned apps present: terminal, nemo, xed, calculator (kept existing pins)"
-    else
-        printfc "$NORD_RED" "Failed to verify grouped-window-list pins"
-        return 1
-    fi
-}
-
 _twk_patch_system_controls_hibernate() {
     # The upstream applet exposes Hibernate even on systems where it is not
     # wanted. Remove only the menu item block, leaving the surrounding controls.
@@ -499,71 +333,21 @@ _twk_apply_cinnamon_setup() {
     # force-quit/grouped-window-list
     # are stock Cinnamon applets.
     local sp
+    local -a reinstalled=()
+    if [[ ${TWK_RESTORE_APPLETS:-0} == 1 ]]; then
+        reinstalled+=(--restore-applets)
+    fi
     for sp in Cinnamenu@json color-picker@fmete system-controls@rcalixte AlwaysOn@krivetochka envycontrol@zamszowy betterlock force-quit@cinnamon.org; do
         if [[ "$sp" == envycontrol@* ]] && ! command -v envycontrol >/dev/null; then continue; fi
-        _twk_install_spice applet "$sp" || true
+        if [[ ! -d "$HOME/.local/share/cinnamon/applets/$sp" && ! -d "/usr/share/cinnamon/applets/$sp" ]]; then
+            _twk_install_spice applet "$sp" && reinstalled+=("$sp")
+        fi
     done
     _twk_patch_system_controls_hibernate || true
 
     # Panel position + layout (removes extra applets, preserves existing IDs)
     _twk_ensure_gsetting org.cinnamon panels-enabled "['1:0:top']" || true
-    _twk_apply_cinnamon_layout || true
-
-    # Applet settings: copy only when the target config file is missing, so user
-    # customizations survive reruns. Use the actual instance IDs in the layout.
-    local id src dest
-    id="$(_twk_resolve_spice_instance Cinnamenu@json 16)"
-    src="$TWEAKS_DIR/data/cinnamon/spices/Cinnamenu@json/16.json"
-    dest="$HOME/.config/cinnamon/spices/Cinnamenu@json/${id}.json"
-    if [[ -n "$id" && ! -e "$dest" ]]; then
-        mkdir -p "$(dirname "$dest")"
-        jq --arg home "$HOME" 'walk(if . == "$HOME" then $home else . end)' "$src" > "$dest" ||
-            { rm -f "$dest"; return 1; }
-    fi
-
-    id="$(_twk_resolve_spice_instance calendar@cinnamon.org 13)"
-    src="$TWEAKS_DIR/data/cinnamon/spices/calendar@cinnamon.org/13.json"
-    dest="$HOME/.config/cinnamon/spices/calendar@cinnamon.org/${id}.json"
-    if [[ -z "$id" ]]; then printfc "$NORD_RED" "Could not resolve instance id for calendar@cinnamon.org"; elif [[ -f "$dest" ]]; then printfc "$NORD_SNOW_1" "Config exists, keeping user settings: calendar@cinnamon.org/${id}.json"; else mkdir -p "$(dirname "$dest")" && cp "$src" "$dest" && printfc "$NORD_GREEN" "Installed spice config: calendar@cinnamon.org/${id}.json"; fi
-
-    id="$(_twk_resolve_spice_instance cornerbar@cinnamon.org 14)"
-    src="$TWEAKS_DIR/data/cinnamon/spices/cornerbar@cinnamon.org/14.json"
-    dest="$HOME/.config/cinnamon/spices/cornerbar@cinnamon.org/${id}.json"
-    if [[ -z "$id" ]]; then printfc "$NORD_RED" "Could not resolve instance id for cornerbar@cinnamon.org"; elif [[ -f "$dest" ]]; then printfc "$NORD_SNOW_1" "Config exists, keeping user settings: cornerbar@cinnamon.org/${id}.json"; else mkdir -p "$(dirname "$dest")" && cp "$src" "$dest" && printfc "$NORD_GREEN" "Installed spice config: cornerbar@cinnamon.org/${id}.json"; fi
-
-    id="$(_twk_resolve_spice_instance sound@cinnamon.org 11)"
-    src="$TWEAKS_DIR/data/cinnamon/spices/sound@cinnamon.org/sound@cinnamon.org.json"
-    for dest in "$HOME/.config/cinnamon/spices/sound@cinnamon.org/${id}.json" "$HOME/.config/cinnamon/spices/sound@cinnamon.org/sound@cinnamon.org.json"; do
-        [[ "$(basename "$dest")" == ".json" ]] && continue
-        if [[ -f "$dest" ]]; then printfc "$NORD_SNOW_1" "Config exists, keeping user settings: sound@cinnamon.org/$(basename "$dest")"; else mkdir -p "$(dirname "$dest")" && cp "$src" "$dest" && printfc "$NORD_GREEN" "Installed spice config: sound@cinnamon.org/$(basename "$dest")"; fi
-    done
-
-    id="$(_twk_resolve_spice_instance printers@cinnamon.org 6)"
-    src="$TWEAKS_DIR/data/cinnamon/spices/printers@cinnamon.org/6.json"
-    dest="$HOME/.config/cinnamon/spices/printers@cinnamon.org/${id}.json"
-    if [[ -z "$id" ]]; then printfc "$NORD_RED" "Could not resolve instance id for printers@cinnamon.org"; elif [[ -f "$dest" ]]; then printfc "$NORD_SNOW_1" "Config exists, keeping user settings: printers@cinnamon.org/${id}.json"; else mkdir -p "$(dirname "$dest")" && cp "$src" "$dest" && printfc "$NORD_GREEN" "Installed spice config: printers@cinnamon.org/${id}.json"; fi
-
-    for rel in \
-        "power@cinnamon.org/power@cinnamon.org.json" \
-        "notifications@cinnamon.org/notifications@cinnamon.org.json" \
-        "network@cinnamon.org/network@cinnamon.org.json" \
-        "AlwaysOn@krivetochka/AlwaysOn@krivetochka.json" \
-        "betterlock/betterlock.json" \
-        "color-picker@fmete/color-picker@fmete.json" \
-        "envycontrol@zamszowy/envycontrol@zamszowy.json"; do
-        _twk_copy_spice_config "$rel" || true
-    done
-
-    # Grouped window list: copy config only when missing, then merge required pins
-    # without removing/reordering existing pins.
-    id="$(_twk_resolve_spice_instance grouped-window-list@cinnamon.org 41)"
-    src="$TWEAKS_DIR/data/cinnamon/spices/grouped-window-list@cinnamon.org/41.json"
-    dest="$HOME/.config/cinnamon/spices/grouped-window-list@cinnamon.org/${id}.json"
-    if [[ -z "$id" ]]; then
-        printfc "$NORD_RED" "Could not resolve instance id for grouped-window-list@cinnamon.org"
-    else
-        _twk_merge_grouped_window_pins "$dest" "$src" || true
-    fi
+    _twk_apply_cinnamon_layout "${reinstalled[@]}" || return 1
 
     # Default terminal = velocitty (Cinnamon reads these keys)
     if command -v velocitty >/dev/null; then
@@ -646,7 +430,11 @@ _twk_preview_cinnamon_setup() {
     printfc "$NORD_SNOW_1" "  - Set panel to top (org.cinnamon panels-enabled)"
     printfc "$NORD_SNOW_1" "  - Set enabled applets to the captured layout/order (removes extra applets; keeps existing instance IDs where present)"
     printfc "$NORD_SNOW_1" "  - Install missing applets: Cinnamenu, color-picker, system-controls, Force Quit, AlwaysOn, envycontrol, betterlock"
-    printfc "$NORD_SNOW_1" "  - Copy bundled applet configs only when missing (no user-setting overwrite)"
+    if [[ ${TWK_RESTORE_APPLETS:-0} == 1 ]]; then
+        printfc "$NORD_YELLOW" "  - Restore bundled settings even for customized applets (first backup kept as .json.bak)"
+    else
+        printfc "$NORD_SNOW_1" "  - Restore bundled settings for missing, reinstalled or default applets and back up changed files"
+    fi
     printfc "$NORD_SNOW_1" "  - Ensure grouped-window-list pins include terminal/nemo/xed/calculator (append only; keep other pins)"
     printfc "$NORD_SNOW_1" "  - Install xed, unfold, velocitty, gnome-calculator, python3-xlib, switcheroo-control if missing"
     printfc "$NORD_SNOW_1" "  - Use Velocitty when available and keep existing terminals"
@@ -1143,6 +931,12 @@ _twk_preview() {
 mapfile -t _TWK_LINES < <(_twk_registry)
 
 TWK_MODE="apply"
+TWK_RESTORE_APPLETS=0
+if [[ ${1:-} == --restore-applets ]]; then
+    TWK_RESTORE_APPLETS=1
+    shift
+    if (( $# == 0 )); then set -- 01; fi
+fi
 if [[ "${1:-}" == "--yes" || "${1:-}" == "-y" ]]; then
     TWK_YES=1
     shift

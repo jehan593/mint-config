@@ -10,6 +10,10 @@ Review helpers/repo-list.sh and etc/ first. Setup installs APT packages, links h
 
 Run twk --list to inspect optional changes. Run twk for the picker. Cinnamon layout, GRUB and LightDM changes are separate from setup. Back up boot settings before using GRUB tweaks.
 
+### Restoring Cinnamon applets
+
+`twk 01` stages saved settings before enabling applets. It restores missing, reinstalled and default configurations while keeping customized active applets. To reapply bundled values even to customized applets, use `twk --restore-applets`. This runs the full Cinnamon Setup, including panel layout changes. It keeps existing grouped-window pins and saves the first changed configuration beside the original as `.json.bak`. Log out and back in if an active applet still shows its old settings.
+
 ## Shell
 
 - inst and uinst accept package names or open an fzf picker. inst -refresh updates the package index first.
