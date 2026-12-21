@@ -373,7 +373,7 @@ _print_pkg_updates() {
 
 cup() {
     local sync_ok=true
-    if ! sudo apt-get update; then
+    if ! sudo apt-get update >/dev/null; then
         printfc "$NORD_RED" "Failed to sync package database"
         echo ""
         sync_ok=false
