@@ -1,0 +1,32 @@
+{
+  "AIModeSettings": 1,
+  "CreateThemesSettings": 2,
+  "HelpMeWriteSettings": 2,
+  "TabCompareSettings": 2,
+  "DevToolsGenAiSettings": 2,
+  "ChromeSuggestionsSettings": 1,
+  "TryOnYouSettings": 2,
+  "DefaultBrowserSettingEnabled": false,
+  "AutofillGenAiSettings": 2,
+  "GeminiSettings": 1,
+  "GeminiActOnWebSettings": 1,
+  "GeminiSparkSettings": 1,
+  "ThirdPartyAiChatSettings": 1,
+  "GenAILocalFoundationalModelSettings": 1,
+  "SearchContentSharingSettings": 1,
+  "FeedbackSurveysEnabled": false,
+  "UserFeedbackAllowed": false,
+  "SafeBrowsingSurveysEnabled": false,
+  "ShoppingListEnabled": false,
+  "PromotionsEnabled": false,
+  "MetricsReportingEnabled": false,
+  "UrlKeyedAnonymizedDataCollectionEnabled": false,
+  "DomainReliabilityAllowed": false,
+  "DnsOverHttpsMode": "automatic",
+  "ExtensionSettings": {
+    "abehfkkfjlplnjadfcjiflnejblfmmpj": {
+      "installation_mode": "normal_installed",
+      "update_url": "https://clients2.google.com/service/update2/crx"
+    }
+  }
+}

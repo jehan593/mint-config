@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="nord" name="Nord" version="1.0">
+  <author>Mint Config</author>
+  <description>Nord colors for Xed and GtkSourceView.</description>
+  <color name="nord0" value="#2E3440"/>
+  <color name="nord1" value="#3B4252"/>
+  <color name="nord2" value="#434C5E"/>
+  <color name="nord3" value="#4C566A"/>
+  <color name="nord4" value="#D8DEE9"/>
+  <color name="nord5" value="#E5E9F0"/>
+  <color name="nord6" value="#ECEFF4"/>
+  <color name="nord7" value="#8FBCBB"/>
+  <color name="nord8" value="#88C0D0"/>
+  <color name="nord9" value="#81A1C1"/>
+  <color name="nord10" value="#5E81AC"/>
+  <color name="nord11" value="#BF616A"/>
+  <color name="nord12" value="#D08770"/>
+  <color name="nord13" value="#EBCB8B"/>
+  <color name="nord14" value="#A3BE8C"/>
+  <color name="nord15" value="#B48EAD"/>
+  <style name="text" foreground="nord4" background="nord0"/>
+  <style name="selection" foreground="nord6" background="nord3"/>
+  <style name="cursor" foreground="nord6"/>
+  <style name="current-line" background="nord1"/>
+  <style name="line-numbers" foreground="nord3"/>
+  <style name="draw-spaces" foreground="nord3"/>
+  <style name="bracket-match" foreground="nord6" background="nord3" bold="true"/>
+  <style name="def:comment" foreground="nord3" italic="true"/>
+  <style name="def:constant" foreground="nord9"/>
+  <style name="def:statement" foreground="nord9"/>
+  <style name="def:keyword" foreground="nord9"/>
+  <style name="def:identifier" foreground="nord8"/>
+  <style name="def:preprocessor" foreground="nord9"/>
+  <style name="def:type" foreground="nord7"/>
+  <style name="def:string" foreground="nord14"/>
+  <style name="def:special-char" foreground="nord13"/>
+  <style name="def:decimal" foreground="nord15"/>
+  <style name="def:error" foreground="nord6" background="nord11"/>
+  <style name="def:warning" foreground="nord0" background="nord13"/>
+</style-scheme>

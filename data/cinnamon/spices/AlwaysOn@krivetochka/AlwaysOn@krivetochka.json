@@ -1,0 +1,67 @@
+{
+    "section-general": {
+        "type": "section",
+        "description": "Choose which parameters this applet affects"
+    },
+    "idle-dim-battery": {
+        "type": "switch",
+        "default": true,
+        "description": "Dim the screen when idle",
+        "value": true
+    },
+    "sleep-inactive": {
+        "type": "switch",
+        "default": true,
+        "description": "Sleep mode when idle",
+        "value": true
+    },
+    "sleep-display": {
+        "type": "switch",
+        "default": true,
+        "description": "Turning off the screen when idle",
+        "value": true
+    },
+    "lid-close-action": {
+        "type": "switch",
+        "default": true,
+        "description": "Do nothing when laptop lid is closed",
+        "value": true
+    },
+    "section-not": {
+        "type": "section",
+        "description": "Notifications"
+    },
+    "notificate": {
+        "type": "switch",
+        "default": false,
+        "description": "Send notifications from this applet",
+        "value": true
+    },
+    "section-icon": {
+        "type": "section",
+        "description": "Appearance"
+    },
+    "choose-icon": {
+        "type": "combobox",
+        "description": "Choose icon type",
+        "default": "SYMBOLIC",
+        "options": {
+            "Symbolic": "SYMBOLIC",
+            "Colored": "COLORED"
+        },
+        "value": "SYMBOLIC"
+    },
+    "key-bind": {
+        "type": "keybinding",
+        "default": "<Ctrl><Alt>a",
+        "description": "Select a combination to activate the applet",
+        "value": "<Ctrl><Alt>a"
+    },
+    "hide-applet": {
+        "type": "switch",
+        "default": false,
+        "description": "Hide applet from the panel (works best with notifications enabled)",
+        "value": false
+    },
+    "__md5__": "e88567452c87c3f9d00ddd39128a387a"
+}

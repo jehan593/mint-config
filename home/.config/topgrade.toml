@@ -1,0 +1,8 @@
+[misc]
+pre_sudo = true
+sudo_loop = true
+assume_yes = true
+cleanup = true
+ask_retry = false
+set_title = false
+disable = ["system"]

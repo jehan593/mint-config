@@ -1,0 +1,31 @@
+{
+  "GenAILocalFoundationalModelSettings": 1,
+  "DevToolsGenAiSettings": 2,
+  "DefaultBrowserSettingEnabled": false,
+  "BraveRewardsDisabled": true,
+  "BraveWalletDisabled": true,
+  "BraveVPNDisabled": 1,
+  "BraveAIChatEnabled": false,
+  "TorDisabled": true,
+  "BraveNewsDisabled": true,
+  "BraveTalkDisabled": true,
+  "BraveWaybackMachineEnabled": false,
+  "BraveP3AEnabled": false,
+  "BraveStatsPingEnabled": false,
+  "BraveWebDiscoveryEnabled": false,
+  "BravePlaylistEnabled": false,
+  "ShoppingListEnabled": false,
+  "MetricsReportingEnabled": false,
+  "UrlKeyedAnonymizedDataCollectionEnabled": false,
+  "FeedbackSurveysEnabled": false,
+  "UserFeedbackAllowed": false,
+  "DomainReliabilityAllowed": false,
+  "PromotionsEnabled": false,
+  "SafeBrowsingSurveysEnabled": false,
+  "ExtensionSettings": {
+    "abehfkkfjlplnjadfcjiflnejblfmmpj": {
+      "installation_mode": "normal_installed",
+      "update_url": "https://clients2.google.com/service/update2/crx"
+    }
+  }
+}
