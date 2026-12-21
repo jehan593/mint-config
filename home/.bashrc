@@ -365,10 +365,39 @@ _git_behind_status() {
 }
 
 _print_pkg_updates() {
-    local listing
-    listing=$(LC_ALL=C apt-get -s upgrade) || return 1
-    PKG_UPDATE_COUNT=$(grep -c '^Inst ' <<< "$listing")
-    awk '/^Inst / {print $2, $3, $4}' <<< "$listing"
+    local listing repo pkg version previous=""
+    PKG_UPDATE_COUNT=0
+    printfc "$NORD_BLUE" "\n>Packages"
+    listing=$(LC_ALL=C apt-get -s upgrade) || {
+        printfc "$NORD_RED" "Failed to check package updates"
+        return 1
+    }
+
+    # APT reports: Inst name [installed] (candidate Origin:release/suite [arch])
+    # Display the installed version, as in the original package preview.
+    while IFS=$'\t' read -r repo pkg version; do
+        if [[ "$repo" != "$previous" ]]; then
+            [[ -z "$previous" ]] || echo ""
+            printfc "$NORD_SNOW_1" " >%s" "$repo"
+            previous="$repo"
+        fi
+        printfc "$NORD_YELLOW" " %s $NORD_SNOW_1[%s]" "$pkg" "$version"
+        ((++PKG_UPDATE_COUNT))
+    done < <(awk '/^Inst / {
+        version = substr($3, 2)
+        sub(/(\]|\))$/, "", version)
+        origin = ($3 ~ /^\[/) ? 5 : 4
+        repo = ""
+        for (i = origin; i <= NF && $i !~ /^\[/; i++) {
+            repo = repo (repo ? " " : "") $i
+            if ($i ~ /[,)]$/) break
+        }
+        sub(/[,)]$/, "", repo)
+        print (repo ? repo : "APT") "\t" $2 "\t" version
+    }' <<< "$listing" | LC_ALL=C sort -t $'\t' -k1,1 -k2,2)
+    if (( PKG_UPDATE_COUNT == 0 )); then
+        printfc "$NORD_GREEN" "Up to date"
+    fi
 }
 
 cup() {
@@ -398,16 +427,12 @@ cup() {
         wait
     )
 
-    if [[ "$sync_ok" == true ]]; then
-        _print_pkg_updates
+    if [[ "$sync_ok" == true ]] && _print_pkg_updates; then
         count="$PKG_UPDATE_COUNT"
     fi
 
     if [[ "$count" -gt 0 ]]; then
         printfc "$NORD_YELLOW" "\n%d update(s) available" "$count"
-    elif [[ "$sync_ok" == true ]]; then
-        printfc "$NORD_BLUE" "\n>Packages"
-        printfc "$NORD_GREEN" "Up to date"
     fi
 
     cat <&"$bgfd" >/dev/null
@@ -649,7 +674,14 @@ upall() {
 }
 
 upp() {
-    sudo apt-get update && sudo apt-get upgrade
+    sudo apt-get update >/dev/null || {
+        printfc "$NORD_RED" "Failed to sync package database"
+        return 1
+    }
+    _print_pkg_updates || return 1
+    (( PKG_UPDATE_COUNT )) || return 0
+    echo ""
+    sudo apt-get upgrade
 }
 
 up-mirrors() {
