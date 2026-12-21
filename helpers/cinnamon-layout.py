@@ -69,26 +69,15 @@ def restore(uuid, inst):
     saved = json.loads(template.replace("org.x.velocitty.desktop", terminal))
     live = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else {}
     original = json.dumps(live, sort_keys=True)
-    settings = [v for v in live.values() if isinstance(v, dict) and "value" in v and "default" in v]
-    fresh = settings and all(v["value"] == v["default"] for v in settings)
-    reset = uuid not in existing or uuid in sys.argv[4:] or fresh or "--restore-applets" in sys.argv[4:]
     if not live:
         live = saved
-    elif reset:
+    else:
         # Keep the installed version's schema, checksum and any new settings.
         for key, item in saved.items():
             target = live.get(key)
-            if key == "pinned-apps" and isinstance(target, dict) and target.get("value"):
-                continue
             if isinstance(item, dict) and "value" in item and isinstance(target, dict) and "value" in target:
                 if item.get("type") == target.get("type"):
                     target["value"] = item["value"]
-    if uuid == "grouped-window-list@cinnamon.org":
-        pins = live.get("pinned-apps", {}).get("value")
-        if isinstance(pins, list):
-            for app in (terminal, "nemo.desktop", "org.x.editor.desktop", "org.gnome.Calculator.desktop"):
-                if app not in pins:
-                    pins.append(app)
     if json.dumps(live, sort_keys=True) == original:
         return
     dest.parent.mkdir(parents=True, exist_ok=True)

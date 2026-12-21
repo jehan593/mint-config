@@ -240,7 +240,7 @@ _twk_apply_cinnamon_layout() {
     }
 
     local new_list
-    new_list="$(python3 "$TWEAKS_DIR/helpers/cinnamon-layout.py" "$desired" "$current" "$TWEAKS_DIR/data/cinnamon/spices" "$@")" || { printfc "$NORD_RED" "Failed to build applet layout"; return 1; }
+    new_list="$(python3 "$TWEAKS_DIR/helpers/cinnamon-layout.py" "$desired" "$current" "$TWEAKS_DIR/data/cinnamon/spices")" || { printfc "$NORD_RED" "Failed to build applet layout"; return 1; }
 
     if [[ "$current" == "$new_list" ]]; then
         printfc "$NORD_SNOW_1" "Already set: panel applet layout"
@@ -333,21 +333,17 @@ _twk_apply_cinnamon_setup() {
     # force-quit/grouped-window-list
     # are stock Cinnamon applets.
     local sp
-    local -a reinstalled=()
-    if [[ ${TWK_RESTORE_APPLETS:-0} == 1 ]]; then
-        reinstalled+=(--restore-applets)
-    fi
     for sp in Cinnamenu@json color-picker@fmete system-controls@rcalixte AlwaysOn@krivetochka envycontrol@zamszowy betterlock force-quit@cinnamon.org; do
         if [[ "$sp" == envycontrol@* ]] && ! command -v envycontrol >/dev/null; then continue; fi
         if [[ ! -d "$HOME/.local/share/cinnamon/applets/$sp" && ! -d "/usr/share/cinnamon/applets/$sp" ]]; then
-            _twk_install_spice applet "$sp" && reinstalled+=("$sp")
+            _twk_install_spice applet "$sp" || true
         fi
     done
     _twk_patch_system_controls_hibernate || true
 
     # Panel position + layout (removes extra applets, preserves existing IDs)
     _twk_ensure_gsetting org.cinnamon panels-enabled "['1:0:top']" || true
-    _twk_apply_cinnamon_layout "${reinstalled[@]}" || return 1
+    _twk_apply_cinnamon_layout || return 1
 
     # Default terminal = velocitty (Cinnamon reads these keys)
     if command -v velocitty >/dev/null; then
@@ -430,12 +426,7 @@ _twk_preview_cinnamon_setup() {
     printfc "$NORD_SNOW_1" "  - Set panel to top (org.cinnamon panels-enabled)"
     printfc "$NORD_SNOW_1" "  - Set enabled applets to the captured layout/order (removes extra applets; keeps existing instance IDs where present)"
     printfc "$NORD_SNOW_1" "  - Install missing applets: Cinnamenu, color-picker, system-controls, Force Quit, AlwaysOn, envycontrol, betterlock"
-    if [[ ${TWK_RESTORE_APPLETS:-0} == 1 ]]; then
-        printfc "$NORD_YELLOW" "  - Restore bundled settings even for customized applets (first backup kept as .json.bak)"
-    else
-        printfc "$NORD_SNOW_1" "  - Restore bundled settings for missing, reinstalled or default applets and back up changed files"
-    fi
-    printfc "$NORD_SNOW_1" "  - Ensure grouped-window-list pins include terminal/nemo/xed/calculator (append only; keep other pins)"
+    printfc "$NORD_YELLOW" "  - Restore all bundled applet settings and pinned apps (first backup kept as .json.bak)"
     printfc "$NORD_SNOW_1" "  - Install xed, unfold, velocitty, gnome-calculator, python3-xlib, switcheroo-control if missing"
     printfc "$NORD_SNOW_1" "  - Use Velocitty when available and keep existing terminals"
     printfc "$NORD_SNOW_1" "  - Nemo: compact view + show hidden files (only these keys)"
@@ -931,12 +922,6 @@ _twk_preview() {
 mapfile -t _TWK_LINES < <(_twk_registry)
 
 TWK_MODE="apply"
-TWK_RESTORE_APPLETS=0
-if [[ ${1:-} == --restore-applets ]]; then
-    TWK_RESTORE_APPLETS=1
-    shift
-    if (( $# == 0 )); then set -- 01; fi
-fi
 if [[ "${1:-}" == "--yes" || "${1:-}" == "-y" ]]; then
     TWK_YES=1
     shift
