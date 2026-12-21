@@ -58,6 +58,8 @@ for pkg in "${OPTIONAL_PACKAGES[@]}"; do
     fi
 done
 # ==============================================================================
+bash "$DOTDIR/helpers/releases.sh"
+
 # 1. ENVIRONMENT VARIABLE
 # ==============================================================================
 
@@ -145,7 +147,8 @@ printfc "$YELLOW" "Initializing plocate database..."
 sudo updatedb
 
 if command -v tldr >/dev/null; then
-tldr --update \
+    mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/tldr"
+    tldr --update \
     && printfc "$GREEN" "tldr pages updated." \
     || printfc "$RED" "Failed to update tldr pages."
 fi
@@ -160,6 +163,7 @@ while IFS='|' read -r name path status; do
     case "$status" in
         changed)   printfc "$GREEN" "Updated %s: %s" "$name" "${path/#$HOME/\~}" ;;
         unchanged) printfc "$GREEN" "Already set: %s" "$name" ;;
+    skipped) printfc "$YELLOW" "Skipping theme because T3 CLI is unavailable." ;;
         *)         printfc "$RED" "%s (%s): %s" "$name" "${path/#$HOME/\~}" "$status" ;;
     esac
 done < <(_set_config_merges)
@@ -175,6 +179,7 @@ IFS='|' read -r name path status < <(_set_t3_theme)
 case "$status" in
     changed)   printfc "$GREEN" "Set %s: %s" "$name" "${path/#$HOME/\~}" ;;
     unchanged) printfc "$GREEN" "Already set: %s" "$name" ;;
+    skipped) printfc "$YELLOW" "Skipping theme because T3 CLI is unavailable." ;;
     *)         printfc "$RED" "%s: %s" "$name" "$status" ;;
 esac
 

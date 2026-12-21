@@ -24,6 +24,11 @@ sudo -Hu tester dbus-run-session -- bash -ec '
     test "$(readlink ~/.bashrc)" = "$PWD/home/.bashrc"
     test -x /usr/local/bin/twk
     twk --list
+    for cmd in starship topgrade wgcf wireproxy; do command -v "$cmd" || exit 1; done
+    starship --version
+    topgrade --version
+    wgcf --help >/dev/null
+    wireproxy -h 2>&1 | grep -i wireproxy
     bash -ic "type inst uinst cup upp; _pkg_list | grep -x git"
     find data etc -name "*.json" -exec jq empty {} +
     bash setup.sh

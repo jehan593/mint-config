@@ -19,7 +19,7 @@ Run twk --list to inspect optional changes. Run twk for the picker. Cinnamon lay
 
 ## Differences and reset
 
-APT availability varies by release. See helpers/pkg-list.sh for optional packages including Starship, Topgrade and tunnel tools. Missing optional programs may need separate installation. Nordic, MartianMono Nerd Font and Simp1e are downloaded into user directories when available. Papirus uses its standard folder colors. Setup leaves DNS, sudoers and existing terminals alone.
+APT availability varies by release. See helpers/pkg-list.sh for optional packages including Starship, Topgrade and tunnel tools. On amd64, missing Starship, Topgrade, wgcf and WireProxy binaries are installed in /usr/local/bin from pinned GitHub releases after SHA-256 verification. APT and reset leave these binaries alone. Other optional programs such as qView may need separate installation. Nordic, MartianMono Nerd Font and Simp1e are downloaded into user directories when available. Papirus uses its standard folder colors. Setup leaves DNS, sudoers and existing terminals alone.
 
 Run bash reset.sh from the same directory. Review prompts before removing clones or tunnel data. Reset restores linked home backups, removes matching policies and resets matching desktop preferences to schema defaults. It leaves packages and downloaded appearance assets installed. It does not undo all twk changes.
 

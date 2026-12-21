@@ -28,7 +28,7 @@ _t3_theme_current() {
 _set_t3_theme() {
     local name="T3 Code Nord theme" cmd current
     cmd="$(command -v t3 2>/dev/null || true)"
-    [[ -n "$cmd" ]] || { echo "$name||error: t3 CLI not installed"; return 1; }
+    [[ -n "$cmd" ]] || { echo "$name||skipped"; return 0; }
     [[ -f "$T3_THEME_SOURCE" ]] || { echo "$name||error: theme file not found: $T3_THEME_SOURCE"; return 1; }
 
     current="$(_t3_theme_current "$cmd")" || { echo "$name||error: could not read current theme"; return 1; }
