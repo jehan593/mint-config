@@ -3,9 +3,12 @@
 # Cinnamon/Linux tweaks (fzf picker). Reruns are idempotent: they fix missing or
 # wrong values but do not reset unrelated user settings.
 
-source "$MINT_CONFIG_PATH/helpers/colors-nord.sh"
-source "$MINT_CONFIG_PATH/helpers/printer.sh"
-source "$MINT_CONFIG_PATH/helpers/dep-checker.sh"
+# Resolve the checkout through /usr/local/bin symlinks, even after sudo resets the environment.
+script_path=$(realpath -- "${BASH_SOURCE[0]}") || exit 1
+MINT_CONFIG_PATH=$(dirname -- "$(dirname -- "$script_path")") || exit 1
+source "$MINT_CONFIG_PATH/helpers/colors-nord.sh" || exit 1
+source "$MINT_CONFIG_PATH/helpers/printer.sh" || exit 1
+source "$MINT_CONFIG_PATH/helpers/dep-checker.sh" || exit 1
 
 missing_deps=$(_test_dependencies fzf gsettings dconf python3 curl jq apt-get dpkg-query) || {
     for dep in $missing_deps; do
@@ -14,7 +17,7 @@ missing_deps=$(_test_dependencies fzf gsettings dconf python3 curl jq apt-get dp
     exit 1
 }
 
-TWEAKS_DIR="${MINT_CONFIG_PATH:-$(cd "$(dirname "$(realpath "$0")")/.." && pwd)}"
+TWEAKS_DIR="$MINT_CONFIG_PATH"
 
 TWK_GRUB_THEME_NAME="nord"
 TWK_GRUB_THEME_SRC="$TWEAKS_DIR/data/grub/themes/$TWK_GRUB_THEME_NAME"

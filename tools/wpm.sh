@@ -2,10 +2,13 @@
 
 # WireProxy Tunnel Manager (wpm)
 
-source "$MINT_CONFIG_PATH/helpers/colors-nord.sh"
-source "$MINT_CONFIG_PATH/helpers/printer.sh"
-source "$MINT_CONFIG_PATH/helpers/dep-checker.sh"
-source "$MINT_CONFIG_PATH/helpers/wpm-helper.sh"
+# Resolve the checkout through /usr/local/bin symlinks, even after sudo resets the environment.
+script_path=$(realpath -- "${BASH_SOURCE[0]}") || exit 1
+MINT_CONFIG_PATH=$(dirname -- "$(dirname -- "$script_path")") || exit 1
+source "$MINT_CONFIG_PATH/helpers/colors-nord.sh" || exit 1
+source "$MINT_CONFIG_PATH/helpers/printer.sh" || exit 1
+source "$MINT_CONFIG_PATH/helpers/dep-checker.sh" || exit 1
+source "$MINT_CONFIG_PATH/helpers/wpm-helper.sh" || exit 1
 
 missing_deps=$(_test_dependencies wireproxy ss fzf) || {
     for dep in $missing_deps; do
@@ -18,7 +21,7 @@ BINARY_PATH="$(command -v wireproxy)"
 
 if [ "$EUID" -ne 0 ]; then
     sudo -n true 2>/dev/null || printfc "$NORD_YELLOW" "Elevating..."
-    exec sudo -E bash "$(realpath "$0")" "$@"
+    exec sudo /bin/bash "$script_path" "$@"
 fi
 
 REAL_USER="${SUDO_USER:-$USER}"
