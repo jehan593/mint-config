@@ -5,7 +5,8 @@ set -euo pipefail
 cat /etc/os-release
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y sudo dbus-x11 cinnamon-common nemo-data
+apt-get install -y sudo dbus-x11 cinnamon-common nemo-data mint-info-cinnamon
+cat /etc/linuxmint/info
 useradd -m -s /bin/bash tester
 echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
 cp -R /src /home/tester/mint-config
@@ -32,3 +33,21 @@ sudo -Hu tester dbus-run-session -- bash -ec '
     test ! -L /usr/local/bin/twk
     test ! -e /etc/profile.d/mint-config.sh
 '
+
+# Exercise the actual entry generator with a non-GPT, non-FAT fixture.
+cat > /tmp/mint-grub.cfg <<'EOF'
+menuentry 'Linux Mint 22.1 Cinnamon' --class linuxmint {
+    insmod part_msdos
+    insmod ext2
+    set root='hd0,msdos1'
+    linux /boot/vmlinuz root=UUID=abcd quiet splash
+    initrd /boot/initrd.img
+}
+EOF
+source <(sed -n '/^_twk_grub_tty_block() {/,/^}/p' tools/twk.sh)
+sudo() { python3 - /tmp/mint-grub.cfg; }
+entry=$(_twk_grub_tty_block)
+grep -Fq 'insmod ext2' <<< "$entry"
+grep -Fq 'insmod part_msdos' <<< "$entry"
+grep -Fq 'root=UUID=abcd quiet splash systemd.unit=multi-user.target' <<< "$entry"
+grep -Fq 'initrd /boot/initrd.img' <<< "$entry"

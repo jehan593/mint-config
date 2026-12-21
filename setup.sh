@@ -41,7 +41,7 @@ if [[ ! -d "$DOTDIR/tools" ]]; then
     exit 1
 fi
 printfc "$GREEN" "mint-config found at %s" "$DOTDIR"
-if ! grep -Eq '^ID="?linuxmint"?$' /etc/os-release; then
+if ! grep -Eq '^ID="?linuxmint"?$' /etc/os-release && ! grep -q "^RELEASE=" /etc/linuxmint/info 2>/dev/null; then
     echo "Run this installer on Linux Mint."
     exit 1
 fi

@@ -787,7 +787,7 @@ cur = open(sys.argv[1], encoding='utf-8', errors='ignore').read().rstrip('\n')
 block = sys.argv[2].rstrip('\n')
 pattern = r'(?ms)^# BEGIN mint-config twk grub-tty\n.*?^# END mint-config twk grub-tty\n?'
 if re.search(pattern, cur):
-    out = re.sub(pattern, block + '\n', cur)
+    out = re.sub(pattern, lambda _: block + '\n', cur)
 else:
     out = cur + '\n\n' + block + '\n'
 sys.stdout.write(out if out.endswith('\n') else out + '\n')
@@ -1024,6 +1024,9 @@ _twk_apply_lightdm() {
         printfc "$NORD_YELLOW" "Current greeter background is missing: %s" "$background"
         return 1
     fi
+    # The greeter runs before login and may have no access to the home directory.
+    sudo install -Dm644 "$background" /usr/share/backgrounds/mint-config/greeter.png || return 1
+    background=/usr/share/backgrounds/mint-config/greeter.png
     tmp=$(mktemp) || return 1
     if [[ -r "$config" ]]; then cp "$config" "$tmp"; else printf '[Greeter]\n' >"$tmp"; fi
     python3 - "$tmp" "$background" <<'PY'
@@ -1038,6 +1041,10 @@ values = {
     'cursor-theme-name': 'Simp1e-Nord-Light',
     'activate-numlock': 'true',
 }
+from pathlib import Path
+for key, folder in [('theme-name', 'themes'), ('cursor-theme-name', 'icons'), ('icon-theme-name', 'icons')]:
+    if not (Path('/usr/share') / folder / values[key]).is_dir():
+        del values[key]
 lines = open(p, encoding='utf-8').read().splitlines()
 out, section, seen = [], None, set()
 for line in lines:
@@ -1116,7 +1123,7 @@ _twk_preview() {
         03)
             printfc "$NORD_BLUE" "\nPreview: LightDM Setup\n"
             printfc "$NORD_SNOW_1" "  - Install numlockx and enable Num Lock in Slick Greeter"
-            printfc "$NORD_SNOW_1" "  - Set centered layout, current background/color, Nordic GTK, Papirus-Dark icons, and Simp1e-Nord-Light cursor"
+            printfc "$NORD_SNOW_1" "  - Set centered layout, current background/color, available system themes and icons"
             ;;
     esac
 }

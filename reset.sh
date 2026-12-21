@@ -27,7 +27,7 @@ fi
 printfc "$CYAN" "\n┌───────────────────────┐"
 printfc "$CYAN" "│  Mint Dotfiles Reset  │"
 printfc "$CYAN" "└───────────────────────┘"
-printfc "$YELLOW" "This will UNDO everything setup.sh configured."
+printfc "$YELLOW" "This removes managed links and resets settings. Packages and downloaded assets remain."
 printfc -n "$YELLOW" "Are you sure you want to reset? [y/N]: "
 read -r confirm
 [[ "$confirm" =~ ^[Yy]$ ]] || { printfc "$YELLOW" "\nAborted."; exit 0; }
@@ -149,42 +149,10 @@ source "$DOTDIR/helpers/wgm-helper.sh"
 _wgm_set_paths "$HOME"
 WGM_BACKUP="$BACKUP_ROOT"
 
-active=$(_get_active_tunnel)
-
-if [[ -n "$active" ]]; then
-    if sudo systemctl disable --now "wg-quick@$active"; then
-        printfc "$GREEN" "Stopped tunnel: %s" "$active"
-        sudo rm -f "$WG_DIR/$active.conf"
-    else
-        printfc "$RED" "Failed to stop tunnel: %s" "$active"
-    fi
-else
-    printfc "$YELLOW" "No active tunnel found, skipping."
-fi
-
-if sudo test -d "$CONFIGS_DIR"; then
-    shopt -s nullglob
-    confs=("$CONFIGS_DIR"/*.conf)
-    shopt -u nullglob
-    if [[ ${#confs[@]} -gt 0 ]]; then
-        sudo mkdir -p "$WGM_BACKUP"
-        for conf in "${confs[@]}"; do
-            if sudo cp "$conf" "$WGM_BACKUP/"; then
-                printfc "$GREEN" "Backed up: %s" "$(basename "$conf")"
-            else
-                printfc "$RED" "Failed to back up: %s" "$(basename "$conf")"
-            fi
-        done
-        sudo chown -R "$USER:$USER" "$WGM_BACKUP"
-        printfc "$GREEN" "User configs backed up to %s" "$WGM_BACKUP"
-    fi
-fi
-
+# A running interface can belong to NetworkManager or another administrator.
+# Keep private keys and active tunnels across dotfile resets.
 if sudo test -d "$WGM_ROOT"; then
-    sudo rm -rf "$WGM_ROOT"
-    printfc "$GREEN" "Removed %s" "${WGM_ROOT/#$HOME/\~}"
-else
-    printfc "$YELLOW" "WGM config dir not found, skipping."
+    printfc "$YELLOW" "Keeping WireGuard profiles and tunnels. Use wgm to manage them."
 fi
 
 # ==============================================================================
