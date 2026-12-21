@@ -2,6 +2,8 @@
 
 Personal Linux Mint Cinnamon configuration. Keep this directory in a permanent location on a Linux filesystem. Run from a regular user account inside Cinnamon.
 
+    git clone https://github.com/jehan593/mint-config.git
+    cd mint-config
     bash setup.sh
 
 Review helpers/repo-list.sh and etc/ first. Setup installs APT packages, links home files and commands, installs system policies, merges app settings, clones personal repositories and applies desktop preferences. Existing home files get timestamped backups. Log out and back in for the profile path and desktop settings.
@@ -21,4 +23,4 @@ APT availability varies by release. See helpers/pkg-list.sh for optional package
 
 Run bash reset.sh from the same directory. Review prompts before removing clones or tunnel data. Reset restores linked home backups, removes matching policies and resets matching desktop preferences to schema defaults. It leaves packages and downloaded appearance assets installed. It does not undo all twk changes.
 
-Validated with Bash syntax checks on Windows. A full Mint desktop install and reset remain untested.
+The GitHub Actions smoke test runs setup twice and resets it in a Mint 22.1 build container with Cinnamon schemas. It skips personal clones and appearance downloads. A graphical session, real boot, greeter and VPN connections require separate testing.

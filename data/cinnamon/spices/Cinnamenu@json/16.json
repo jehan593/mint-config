@@ -150,7 +150,7 @@
             "Preferences",
             "places",
             "emoji:",
-            "/home/jehan",
+            "$HOME",
             "Multimedia",
             "Graphics",
             "Office",
@@ -197,13 +197,13 @@
     "search-start-folder": {
         "type": "generic",
         "default": "",
-        "value": "/home/jehan"
+        "value": "$HOME"
     },
     "folder-categories": {
         "type": "generic",
         "default": [],
         "value": [
-            "/home/jehan"
+            "$HOME"
         ]
     },
     "all-apps-old-style": {

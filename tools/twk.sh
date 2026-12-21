@@ -7,7 +7,7 @@ source "$MINT_CONFIG_PATH/helpers/colors-nord.sh"
 source "$MINT_CONFIG_PATH/helpers/printer.sh"
 source "$MINT_CONFIG_PATH/helpers/dep-checker.sh"
 
-missing_deps=$(_test_dependencies fzf gsettings dconf python3 curl apt-get dpkg-query) || {
+missing_deps=$(_test_dependencies fzf gsettings dconf python3 curl jq apt-get dpkg-query) || {
     for dep in $missing_deps; do
         printfc "$NORD_RED" "Missing dependency: %s" "$dep"
     done
@@ -512,7 +512,11 @@ _twk_apply_cinnamon_setup() {
     id="$(_twk_resolve_spice_instance Cinnamenu@json 16)"
     src="$TWEAKS_DIR/data/cinnamon/spices/Cinnamenu@json/16.json"
     dest="$HOME/.config/cinnamon/spices/Cinnamenu@json/${id}.json"
-    if [[ -z "$id" ]]; then printfc "$NORD_RED" "Could not resolve instance id for Cinnamenu@json"; elif [[ -f "$dest" ]]; then printfc "$NORD_SNOW_1" "Config exists, keeping user settings: Cinnamenu@json/${id}.json"; else mkdir -p "$(dirname "$dest")" && cp "$src" "$dest" && printfc "$NORD_GREEN" "Installed spice config: Cinnamenu@json/${id}.json"; fi
+    if [[ -n "$id" && ! -e "$dest" ]]; then
+        mkdir -p "$(dirname "$dest")"
+        jq --arg home "$HOME" 'walk(if . == "$HOME" then $home else . end)' "$src" > "$dest" ||
+            { rm -f "$dest"; return 1; }
+    fi
 
     id="$(_twk_resolve_spice_instance calendar@cinnamon.org 13)"
     src="$TWEAKS_DIR/data/cinnamon/spices/calendar@cinnamon.org/13.json"
@@ -560,7 +564,7 @@ _twk_apply_cinnamon_setup() {
 
     # Default terminal = velocitty (Cinnamon reads these keys)
     if command -v velocitty >/dev/null; then
-        _twk_ensure_gsetting org.cinnamon.desktop.default-applications.terminal exec velocitty || true
+        _twk_ensure_gsetting org.cinnamon.desktop.default-applications.terminal exec "'velocitty'" || true
     _twk_ensure_gsetting org.cinnamon.desktop.default-applications.terminal exec-arg "'--'" || true
     fi
     # Nemo defaults (only these keys)
@@ -581,15 +585,18 @@ _twk_apply_cinnamon_setup() {
     _twk_ensure_gsetting org.x.editor.preferences.editor scheme "'nord'" || true
     _twk_ensure_gsetting org.x.editor.preferences.editor prefer-dark-theme "false" || true
 
-    # Velocitty custom palette lives in its user data directory.
-    local velocitty_palette_dir="$HOME/.local/share/velocitty/palettes"
-    if mkdir -p "$velocitty_palette_dir" && cp "$TWEAKS_DIR/data/velocitty/palettes/Nord.palette" "$velocitty_palette_dir/Nord.palette"; then
-        printfc "$NORD_GREEN" "Installed Velocitty Nord palette"
-    else
-        printfc "$NORD_RED" "Could not install Velocitty Nord palette"
+    if command -v velocitty >/dev/null; then
+        # Velocitty custom palette lives in its user data directory.
+        local velocitty_palette_dir="$HOME/.local/share/velocitty/palettes"
+        if mkdir -p "$velocitty_palette_dir" && cp "$TWEAKS_DIR/data/velocitty/palettes/Nord.palette" "$velocitty_palette_dir/Nord.palette"; then
+            printfc "$NORD_GREEN" "Installed Velocitty Nord palette"
+        else
+            printfc "$NORD_RED" "Could not install Velocitty Nord palette"
+        fi
+        _twk_ensure_gsetting org.x.velocitty palette "'Nord'" || true
+        _twk_ensure_gsetting org.x.velocitty color-scheme "'dark'" || true
+
     fi
-    _twk_ensure_gsetting org.x.velocitty palette "'Nord'" || true
-    _twk_ensure_gsetting org.x.velocitty color-scheme "'dark'" || true
 
     # Wallpaper slideshow. Register the folder, set an initial real image so the
     # desktop background is initialized, then enable rotation.
