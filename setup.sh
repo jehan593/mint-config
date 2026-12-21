@@ -146,11 +146,24 @@ _each_etc_file
 printfc "$YELLOW" "Initializing plocate database..."
 sudo updatedb
 
+# Older Tealdeer clients may point to a retired archive endpoint.
+_seed_tealdeer_pages() (
+    set -o pipefail
+    local cache="${XDG_CACHE_HOME:-$HOME/.cache}/tealdeer/tldr-pages" tmp
+    tldr --version | grep -qi tealdeer || return 1
+    tmp=$(mktemp -d) || return 1
+    trap 'rm -rf "$tmp"' EXIT
+    curl -fsSL --retry 2 --max-time 120 https://codeload.github.com/tldr-pages/tldr/tar.gz/refs/heads/main |
+        tar -xz -C "$tmp" --strip-components=1 tldr-main/pages || return 1
+    [[ -f "$tmp/pages/common/ls.md" ]] || return 1
+    mkdir -p "$cache" && cp -R "$tmp/pages" "$cache/" && tldr ls >/dev/null
+)
 if command -v tldr >/dev/null; then
-    mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/tldr"
-    tldr --update \
-    && printfc "$GREEN" "tldr pages updated." \
-    || printfc "$RED" "Failed to update tldr pages."
+    if tldr --update || _seed_tealdeer_pages; then
+        printfc "$GREEN" "tldr pages updated."
+    else
+        printfc "$YELLOW" "Could not refresh optional tldr pages."
+    fi
 fi
 # ==============================================================================
 # 8b. CONFIG MERGES
