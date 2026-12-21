@@ -25,6 +25,7 @@ sudo -Hu tester dbus-run-session -- bash -ec '
     test -x /usr/local/bin/twk
     twk --list
     for cmd in starship topgrade wgcf wireproxy; do command -v "$cmd" || exit 1; done
+    tldr ls >/dev/null
     starship --version
     topgrade --version
     wgcf --help >/dev/null
